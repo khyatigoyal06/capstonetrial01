@@ -1,8 +1,9 @@
 services:
   app:
     image: ${DOCKER_IMAGE:-capstone-poster:latest}
-    ports:
-      - "80:8001"
+    build: .
+    expose:
+      - "8001"
     restart: unless-stopped
     environment:
       - MODEL_WEIGHTS=${MODEL_WEIGHTS:-/app/models/weights/best.pt}
@@ -18,7 +19,28 @@ services:
           cpus: "2.0"
           memory: 3G                  # PyTorch + YOLO + gaze model need well over 1 GB
 
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Set PUBLIC_DOMAIN in .env}
+      APP_USERNAME: ${APP_USERNAME:-demo}
+      APP_PASSWORD_HASH: ${APP_PASSWORD_HASH:?Set APP_PASSWORD_HASH in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
 volumes:
   analyses:
   gaze-models:
   hf-cache:
+  caddy-data:
+  caddy-config:
