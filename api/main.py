@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import csv
+import hmac
 import json
 import math
 import io
@@ -48,6 +49,8 @@ from config.settings import (
     CLASS_NAMES,
     DATASET_IMAGE_DIR,
     DEFAULT_MODEL_WEIGHTS,
+    DEMO_AUTH_PASSWORD,
+    DEMO_AUTH_USERNAME,
     GROQ_MODEL,
     MAX_UPLOAD_MB,
 )
@@ -71,6 +74,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Poster PES API", version="0.3.0", lifespan=lifespan)
 FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
+DEMO_AUTH_ENABLED = bool(DEMO_AUTH_USERNAME and DEMO_AUTH_PASSWORD)
 
 app.add_middleware(
     CORSMiddleware,
@@ -90,6 +94,37 @@ async def observe_request_duration(request, call_next):
     response = await call_next(request)
     processing_seconds.observe(time.perf_counter() - started)
     return response
+
+
+def _has_demo_credentials(authorization: str | None) -> bool:
+    if not DEMO_AUTH_ENABLED or not authorization:
+        return False
+    scheme, separator, encoded = authorization.partition(" ")
+    if not separator or scheme.lower() != "basic":
+        return False
+    try:
+        decoded = base64.b64decode(encoded, validate=True).decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return False
+    username, separator, password = decoded.partition(":")
+    return bool(separator) and hmac.compare_digest(username, DEMO_AUTH_USERNAME) and hmac.compare_digest(
+        password, DEMO_AUTH_PASSWORD
+    )
+
+
+@app.middleware("http")
+async def require_demo_auth(request: Request, call_next):
+    if (
+        not DEMO_AUTH_ENABLED
+        or request.url.path == "/api/health"
+        or _has_demo_credentials(request.headers.get("authorization"))
+    ):
+        return await call_next(request)
+    return Response(
+        status_code=401,
+        headers={"WWW-Authenticate": 'Basic realm="Poster PES demo", charset="UTF-8"'},
+    )
+
 
 # Analyses are stored in SQLite (data/analyses.sqlite3) so chat, PDF reports
 # and history keep working after a restart.
@@ -503,6 +538,9 @@ async def gaze_stream(websocket: WebSocket) -> None:
     gaze_engine/session.py. The client sends the next frame only after it gets
     the reply to the previous one, so throughput adapts to the CPU.
     """
+    if DEMO_AUTH_ENABLED and not _has_demo_credentials(websocket.headers.get("authorization")):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     session = GazeSession()
     try:

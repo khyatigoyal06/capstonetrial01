@@ -7,6 +7,8 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - DEMO_AUTH_USERNAME=${DEMO_AUTH_USERNAME:-}
+      - DEMO_AUTH_PASSWORD=${DEMO_AUTH_PASSWORD:-}
     volumes:
       - analyses:/app/data
       # Gaze-engine model downloads (ETH-XGaze checkpoint, MediaPipe face model).

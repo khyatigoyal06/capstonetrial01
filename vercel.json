@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "index.py": {
+      "memory": 2048,
+      "maxDuration": 300,
+      "excludeFiles": "{.git/**,.venv/**,venv/**,node_modules/**,frontend/node_modules/**,tests/**,docs/**,legacy/**,custom_eye_tracker/**,training/**,reports/**,runs/**,records/**,**/__pycache__/**,**/*.pyc}"
+    }
+  }
+}

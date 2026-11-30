@@ -76,6 +76,12 @@ MAX_UPLOAD_MB = float(os.getenv("MAX_UPLOAD_MB", "20"))
 CHAT_MAX_HISTORY_TURNS = int(os.getenv("CHAT_MAX_HISTORY_TURNS", "12"))
 CHAT_RATE_LIMIT_PER_MINUTE = int(os.getenv("CHAT_RATE_LIMIT_PER_MINUTE", "20"))
 
+# --- Temporary demo access gate -----------------------------------------------
+DEMO_AUTH_USERNAME = os.getenv("DEMO_AUTH_USERNAME", "")
+DEMO_AUTH_PASSWORD = os.getenv("DEMO_AUTH_PASSWORD", "")
+if bool(DEMO_AUTH_USERNAME) != bool(DEMO_AUTH_PASSWORD):
+    raise RuntimeError("Set both DEMO_AUTH_USERNAME and DEMO_AUTH_PASSWORD, or leave both empty.")
+
 # --- Storage ------------------------------------------------------------------
 # Analyses are kept in SQLite so chat, PDF reports and history survive restarts.
 ANALYSIS_DB_PATH = Path(os.getenv("ANALYSIS_DB_PATH", PROJECT_ROOT / "data" / "analyses.sqlite3"))

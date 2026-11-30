@@ -35,6 +35,13 @@ Open <http://localhost:8001>. For frontend development run `npm run dev` in
 **Docker:** `docker compose up --build`, then <http://localhost:8001>. The image
 uses CPU-only PyTorch; history and model downloads live in named volumes.
 
+For a private HTTPS deployment on a Linux VPS, see
+[Docker VPS deployment](docs/DEPLOYMENT.md).
+
+For the Vercel trial, see
+[Vercel deployment](docs/VERCEL.md). Its SQLite history and model caches are
+ephemeral on serverless functions.
+
 ## Configuration
 
 Copy `.env.example` to `.env`. The main settings:
